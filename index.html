@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>최종 프로젝트 - 회원가입 및 To-Do List</title>
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger-color: #dc2626;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-color: #1e293b;
+      --border-radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      padding: 24px;
+      border-radius: var(--border-radius);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    h1, h2 {
+      margin-bottom: 16px;
+      color: var(--text-color);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--border-radius);
+      font-size: 14px;
+    }
+
+    input:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-group input {
+      flex: 1;
+    }
+
+    button {
+      padding: 10px 16px;
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background-color: var(--primary-hover);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+
+    .btn-danger {
+      background-color: var(--danger-color);
+    }
+
+    .btn-danger:hover {
+      background-color: #b91c1c;
+    }
+
+    .msg {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .msg.success { color: #16a34a; }
+    .msg.error { color: var(--danger-color); }
+
+    /* To-Do List Styles */
+    .todo-list {
+      list-style: none;
+      margin-top: 16px;
+    }
+
+    .todo-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .todo-item:last-child {
+      border-bottom: none;
+    }
+
+    .event-info {
+      margin-top: 16px;
+      padding: 12px;
+      background-color: #eff6ff;
+      border-left: 4px solid var(--primary-color);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- 회원가입 섹션 -->
+    <section class="card" aria-labelledby="signup-heading">
+      <h2 id="signup-heading">회원가입</h2>
+      <form id="signup-form">
+        <div class="form-group">
+          <label for="user-id">아이디</label>
+          <div class="input-group">
+            <input type="text" id="user-id" required placeholder="아이디 입력">
+            <button type="button" id="btn-check-id">중복 확인</button>
+          </div>
+          <p id="id-msg" class="msg" aria-live="polite"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="user-pw">비밀번호</label>
+          <input type="password" id="user-pw" required placeholder="8자 이상, 영문/숫자/특수문자 포함">
+          <p id="pw-msg" class="msg" aria-live="polite"></p>
+        </div>
+
+        <button type="submit" id="btn-signup">가입하기</button>
+      </form>
+      <div id="signup-event-info" class="event-info" aria-live="polite">
+        <strong>화면 이벤트 안내:</strong> 아이디 중복 확인 및 비밀번호 유효성검사 버튼 이벤트가 활성화되어 있습니다.
+      </div>
+    </section>
+
+    <!-- To-Do List 섹션 -->
+    <section class="card" aria-labelledby="todo-heading">
+      <h2 id="todo-heading">To-Do List</h2>
+      <form id="todo-form" class="input-group">
+        <input type="text" id="todo-input" placeholder="새 할 일을 입력하세요" aria-label="새 할 일 입력">
+        <button type="submit">추가</button>
+      </form>
+
+      <ul id="todo-list" class="todo-list">
+        <!-- 동적 추가 영역 -->
+      </ul>
+
+      <div id="todo-event-info" class="event-info" aria-live="polite">
+        <strong>화면 이벤트 안내:</strong> 현재 등록된 일정이 없습니다.
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // 상태 관리 객체 (State Driven)
+    const state = {
+      users: [],
+      isIdChecked: false,
+      checkedIdValue: "",
+      todos: []
+    };
+
+    // DOM 캐싱
+    const elements = {
+      userIdInput: document.getElementById("user-id"),
+      btnCheckId: document.getElementById("btn-check-id"),
+      idMsg: document.getElementById("id-msg"),
+      userPwInput: document.getElementById("user-pw"),
+      pwMsg: document.getElementById("pw-msg"),
+      signupForm: document.getElementById("signup-form"),
+      todoForm: document.getElementById("todo-form"),
+      todoInput: document.getElementById("todo-input"),
+      todoList: document.getElementById("todo-list"),
+      todoEventInfo: document.getElementById("todo-event-info")
+    };
+
+    // 비밀번호 규칙 검증 (8자 이상, 영문, 숫자, 특수문자 포함)
+    function validatePassword(pw) {
+      const pwRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
+      return pwRegex.test(pw);
+    }
+
+    // 아이디 중복 확인 이벤트
+    elements.btnCheckId.addEventListener("click", () => {
+      const idValue = elements.userIdInput.value.trim();
+      
+      if (!idValue) {
+        elements.idMsg.textContent = "아이디를 입력해주세요.";
+        elements.idMsg.className = "msg error";
+        state.isIdChecked = false;
+        return;
+      }
+
+      const isDuplicate = state.users.some(user => user.id === idValue);
+
+      if (isDuplicate) {
+        elements.idMsg.textContent = "이미 사용 중인 아이디입니다.";
+        elements.idMsg.className = "msg error";
+        state.isIdChecked = false;
+      } else {
+        elements.idMsg.textContent = "사용 가능한 아이디입니다.";
+        elements.idMsg.className = "msg success";
+        state.isIdChecked = true;
+        state.checkedIdValue = idValue;
+      }
+    });
+
+    // 아이디 입력 변경 시 중복확인 상태 초기화
+    elements.userIdInput.addEventListener("input", () => {
+      if (state.isIdChecked && elements.userIdInput.value !== state.checkedIdValue) {
+        state.isIdChecked = false;
+        elements.idMsg.textContent = "아이디가 변경되었습니다. 다시 중복 확인을 해주세요.";
+        elements.idMsg.className = "msg error";
+      }
+    });
+
+    // 비밀번호 입력 유효성 실시간 체크
+    elements.userPwInput.addEventListener("input", () => {
+      const pwValue = elements.userPwInput.value;
+      if (!pwValue) {
+        elements.pwMsg.textContent = "";
+        return;
+      }
+
+      if (validatePassword(pwValue)) {
+        elements.pwMsg.textContent = "안전한 비밀번호입니다.";
+        elements.pwMsg.className = "msg success";
+      } else {
+        elements.pwMsg.textContent = "8자 이상, 영문, 숫자, 특수문자를 모두 포함해야 합니다.";
+        elements.pwMsg.className = "msg error";
+      }
+    });
+
+    // 회원가입 폼 제출
+    elements.signupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const idValue = elements.userIdInput.value.trim();
+      const pwValue = elements.userPwInput.value;
+
+      if (!state.isIdChecked || state.checkedIdValue !== idValue) {
+        alert("아이디 중복 확인을 완료해주세요.");
+        return;
+      }
+
+      if (!validatePassword(pwValue)) {
+        alert("비밀번호 규칙을 확인해주세요.");
+        return;
+      }
+
+      // 배열에 사용자 데이터 추가 (XSS 방지를 위해 객체로 안전하게 보관)
+      state.users.push({ id: idValue, pw: pwValue });
+      alert("회원가입이 완료되었습니다!");
+
+      // 폼 및 상태 초기화
+      elements.signupForm.reset();
+      elements.idMsg.textContent = "";
+      elements.pwMsg.textContent = "";
+      state.isIdChecked = false;
+      state.checkedIdValue = "";
+    });
+
+    // To-Do 항목 렌더링
+    function renderTodos() {
+      elements.todoList.innerHTML = "";
+
+      state.todos.forEach((todo, index) => {
+        const li = document.createElement("li");
+        li.className = "todo-item";
+
+        const span = document.createElement("span");
+        span.textContent = todo; // textContent 사용으로 XSS 방지
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "삭제";
+        deleteBtn.className = "btn-danger";
+        deleteBtn.setAttribute("aria-label", `${todo} 일정 삭제`);
+
+        deleteBtn.addEventListener("click", () => {
+          deleteTodo(index);
+        });
+
+        li.appendChild(span);
+        li.appendChild(deleteBtn);
+        elements.todoList.appendChild(li);
+      });
+
+      // 이벤트 및 화면 설명 업데이트
+      if (state.todos.length > 0) {
+        elements.todoEventInfo.innerHTML = `<strong>화면 이벤트 안내:</strong> 총 ${state.todos.length}개의 일정이 등록되어 있습니다. 각 항목의 [삭제] 버튼을 눌러 해당 일정을 삭제할 수 있습니다.`;
+      } else {
+        elements.todoEventInfo.innerHTML = `<strong>화면 이벤트 안내:</strong> 현재 등록된 일정이 없습니다. 상단 입력창을 통해 새 일정을 추가하세요.`;
+      }
+    }
+
+    // To-Do 추가
+    elements.todoForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = elements.todoInput.value.trim();
+
+      if (!text) {
+        alert("일정 내용을 입력해주세요.");
+        return;
+      }
+
+      state.todos.push(text);
+      elements.todoInput.value = "";
+      renderTodos();
+    });
+
+    // To-Do 삭제
+    function deleteTodo(index) {
+      state.todos.splice(index, 1);
+      renderTodos();
+    }
+  </script>
+</body>
+</html>
